@@ -1,0 +1,194 @@
+<script>
+  // Guardar el precio como float en una variable JavaScript
+  var currentPriceFloat = {{ product.price | divided_by: 1.0 | json }};
+  console.log(currentPriceFloat); // Esto mostrará 19.99 como un número de punto flotante en la consola
+</script>
+
+{% if product.metafields.custom.related_products %}
+  {% assign relatedProducts = product.metafields.custom.related_products.value %}
+  {% assign has1product = false %}
+  {% for prod in relatedProducts %}
+    {% if prod.available %}
+      {% assign has1product = true %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% if has1product %}
+    <p class="product-info-section-title text-{{ block.settings.heading_color }} text-{{ block.settings.heading_font_size }}">
+      {{ block.settings.heading }}
+      {{ 'products.product.add_extra_to_order' | t }}
+    </p>
+
+    <script>
+      
+
+      document.addEventListener('alpine:init', () => {
+        Alpine.data('relatedProductsComponent', () => ({
+          selectedProductId: null,
+
+          toggleHighlight(checkbox) {
+            const item = checkbox.closest('label');
+            if (checkbox.checked) {
+              item.classList.add('active');
+            } else {
+              item.classList.remove('active');
+            }
+          },
+
+          saveSelection(checkbox) {
+            const productId = checkbox.value;
+
+            // Deselect all checkboxes
+            document.querySelectorAll('input[name="related_products[]"]').forEach(input => {
+              input.checked = false;
+              this.toggleHighlight(input);
+            });
+
+            // Select the clicked checkbox
+            checkbox.checked = true;
+            this.toggleHighlight(checkbox);
+
+            // Update selected product ID
+            this.selectedProductId = productId;
+
+            // Save the selection to localStorage
+            localStorage.setItem('relatedProductsSelection', productId);
+          },
+
+          handleChange(event) {
+            const checkbox = event.target;
+            const shopValue = checkbox.getAttribute('shopValue'); // Obtener el valor de shopValue
+            this.saveSelection(checkbox);
+            console.log('Price from checkbox:', shopValue); // Hacer algo con el precio
+            Alpine.store('global').VaseSelectedPrice = parseFloat(shopValue);
+          },
+
+          isChecked(id) {
+            return this.selectedProductId === id;
+          },
+
+          scrollRelatedProducts(direction) {
+            const container = document.querySelector('#related-products-{{ block.id }}');
+            const scrollAmount = 200; // Adjust this amount as needed
+            container.scrollBy({
+              top: 0,
+              left: direction === 'left' ? -scrollAmount : scrollAmount,
+              behavior: 'smooth'
+            });
+          }
+        }));
+      });
+    </script>
+
+    <!-- Start Alpine component -->
+    <div class="related-products-section relative w-full overflow-hidden" x-data="relatedProductsComponent">
+      <div class="flex items-center relative">
+        <button 
+          class="absolute top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white border-none text-xl cursor-pointer z-10 px-2 left-0 focus:outline-none" 
+          @click="scrollRelatedProducts('left')"
+        >
+          &#9664;
+        </button>
+        <div 
+          class="flex overflow-x-hidden whitespace-nowrap scroll-smooth w-full no-scrollbar" 
+          id="related-products-{{ block.id }}"
+        >
+          {% for prod in relatedProducts %}
+            {% if prod.available %}
+              {% assign first_available_variant_id = prod.variants.first.id %}
+              <label 
+                for="related-checkbox{{ first_available_variant_id }}" 
+                class="related-products-item inline-block cursor-pointer relative transition-border duration-300"
+                :class="{ 'active': isChecked('{{ first_available_variant_id }}') }"
+              >
+                <div class="mt-2 text-center">
+                  <input 
+                    type="checkbox" 
+                    class="hidden" 
+                    id="related-checkbox{{ first_available_variant_id }}" 
+                    name="related_products[]" 
+                    value="{{ first_available_variant_id }}" 
+                    shopValue="{{ prod.price | default: 0 }}"
+                    @change="handleChange"
+                    :checked="isChecked('{{ first_available_variant_id }}')"
+                  >
+                  <!--<span class="inline-block w-full h-full text-center">Comprar</span>-->
+                </div>
+                <span class="text-center block">
+                  <picture>
+                    <source type="image/webp" srcset="{{ prod.images[0] | img_url: '500x' }}" width="152" height="190">
+                    <img
+                      class="block mx-auto"
+                      src="{{ prod.images[0] | img_url: '500x' }}"
+                      loading="lazy"
+                      width="152"
+                      height="190"
+                      alt="{{ prod.title }}"
+                    >
+                  </picture>
+                </span>
+                <figcaption class="text-center">
+                  {{ prod.title }}
+                  <div>
+                    <p class="font-bold">{{ prod.price | money }}</p>
+                  </div>
+                </figcaption>
+              </label>
+            {% endif %}
+          {% endfor %}
+        </div>
+        <button 
+          class="absolute top-1/2 transform -translate-y-1/2 bg-black bg-opacity-50 text-white border-none text-xl cursor-pointer z-10 px-2 right-0 focus:outline-none" 
+          @click="scrollRelatedProducts('right')"
+        >
+          &#9654;
+        </button>
+      </div>
+      <div class="related-box-no">
+        <label 
+         for="related-checkbox-none" 
+          class="related-checkbox-none-btn inline-block cursor-pointer relative transition-border duration-300"
+          :class="{ 'active': isChecked('none') }"
+        >
+          <input  
+            type="checkbox" 
+            class="hidden" 
+            id="related-checkbox-none" 
+            name="related_products[]" 
+            value="none" 
+            shopValue="0"
+            @change="handleChange"
+            :checked="isChecked('none')"
+          >
+          <span class="inline-block w-full h-full text-center"> {{ 'products.product.no_extra_thanks' | t }}</span>
+        </label>
+      </div>
+    </div>
+  {% endif %}
+{% endif %}
+<style>
+p.product-info-section-title {
+    padding: 15px;
+    border-top-right-radius: 5px;
+    border: 1px solid hsl(0, 0%, 87%);
+    margin-bottom: 0!important;
+    border-bottom: none;
+    border-top-left-radius: 5px;
+    font-weight: bold;
+    color: #3b3b3b!important;
+}
+.related-products-item {
+  margin-bottom: 0!important;
+}
+.related-products-item picture img {
+    max-height: 150px;
+    max-width: 150px;
+}
+.related-box-no {
+    border: 1px solid hsl(0, 0%, 87%);
+    border-top: unset;
+    padding: 15px;
+    margin-bottom: 2.7rem;
+}
+</style>

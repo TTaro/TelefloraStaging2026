@@ -1,0 +1,115 @@
+<script src="{{ 'teleflora_gallery.js' | asset_url }}" defer="defer"></script>
+
+{%- liquid
+  if section.settings.hide_variants and variant_images.size == product.media.size
+    assign single_media_visible = true
+  endif
+
+  assign media_count = product.media.size
+
+  if section.settings.media_size == 'large'
+    assign media_width = 0.65
+  elsif section.settings.media_size == 'medium'
+    assign media_width = 0.55
+  elsif section.settings.media_size == 'small'
+    assign media_width = 0.45
+  endif
+
+  assign id_append = ''
+-%}
+
+<style>
+  .gallery-container {
+    display: flex;
+    justify-content: center;
+  }
+
+  .thumbnails {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .thumbnails img {
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+  }
+
+  .thumbnail-active {
+    border: 2px solid blue; 
+  }
+
+  .scrollbar {
+    width: 1px;
+    height: 720px;
+    background: #ccc;
+    display: block;
+    margin: 0 0 0 8px;
+  }
+
+  .thumbnails img.active {
+    border: 2px solid #ff9e9e; /* Cambia esto según el estilo que prefieras */
+  }
+  
+.thumb {
+  position: absolute;
+  width: 10px; /* Ajusta según tus necesidades */
+  background-color: grey; /* Ajusta según tus necesidades */
+  transition: transform 0.2s; /* Añade una transición suave */
+}
+
+  .slides {
+    margin: 0 16px;
+    display: grid;
+    grid-auto-flow: row;
+    gap: 1rem;
+    width: calc(540px + 1rem);
+    padding: 0 0.25rem;
+    height: 720px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scroll-snap-type: y mandatory;
+    scrollbar-width: none;
+  }
+
+  .slides > div {
+    scroll-snap-align: start;
+  }
+
+  .slides img {
+    width: 540px;
+    object-fit: contain;
+  }
+
+  .slides::-webkit-scrollbar {
+    display: none;
+  }
+
+</style>
+
+<div class="gallery-container">
+  <div class="thumbnails"></div>
+  <div class="scrollbar">
+    <div class="thumb"></div>
+  </div>
+  <div class="slides">
+    {%- for media in product.media -%}
+        {% render 'product-thumbnail',
+          media: media,
+          media_count: media_count,
+          position: media_position,
+          desktop_layout: section.settings.gallery_layout,
+          mobile_layout: section.settings.mobile_thumbnails,
+          loop: section.settings.enable_video_looping,
+          modal_id: section.id,
+          xr_button: true,
+          media_width: media_width,
+          media_fit: section.settings.media_fit,
+          constrain_to_viewport: section.settings.constrain_to_viewport,
+          lazy_load: lazy_load
+        %}
+    {%- endfor -%}
+  </div>
+</div>
+

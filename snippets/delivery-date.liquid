@@ -1,0 +1,164 @@
+<div x-data="datePicker()" x-init="initFlatpickr" class="deliverydate">
+  <!-- Campo oculto para el país (Marruecos seleccionado por defecto) -->
+  <input type="hidden" id="country" name="country" value="MA" x-model="selectedCountry">
+
+  <label for="date"> {{ 'products.product.select_delivery_date' | t }}</label>
+  <input 
+    type="text" 
+    id="date" 
+    name="date" 
+    x-ref="datePicker"
+    :disabled="!selectedCountry"
+    placeholder="{{ 'products.product.click_here' | t }}"
+  >
+
+  <!-- Mensaje de advertencia -->
+  <p x-show="isTodaySelected" class="warning-label">{{ 'products.product.only_maroc_orders' | t }}</p>
+</div>
+
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.store('deliveryInfo', {
+    selectedCountry: 'MA', // Marruecos seleccionado por defecto
+    selectedDate: '',
+
+    getDeliveryDateInfo() {
+      return {
+        selectedCountry: this.selectedCountry,
+        selectedDate: this.selectedDate
+      };
+    }
+  });
+});
+
+// Función para obtener las fechas según el país
+async function fetchCountryDates(countryCode) {
+  try {
+    window.api = new Gadget();
+    const resultDates = await window.api.GetDatesForCountry({
+      countryCode: countryCode,
+    });
+
+    console.log(`Fechas recibidas para ${countryCode}:`, resultDates); // Depuración
+    return resultDates || {};
+  } catch (error) {
+    console.error("Error fetching country dates:", error);
+    return {};
+  }
+}
+
+function datePicker() {
+  return {
+    selectedCountry: 'MA', // Marruecos seleccionado por defecto
+    selectedDate: '',
+    minDate: '',
+    maxDate: '',
+    disabledDates: [],
+    fp: null, // Instancia de Flatpickr
+
+    // Propiedad calculada para detectar si la fecha seleccionada es hoy
+    get isTodaySelected() {
+      const today = new Date().toISOString().split('T')[0]; // Fecha actual en formato YYYY-MM-DD
+      return this.selectedDate === today;
+    },
+
+    // Inicializa el componente
+    async initFlatpickr() {
+      // Carga las fechas para Marruecos antes de inicializar Flatpickr
+      await this.updateCountry();
+
+      // Ahora inicializa Flatpickr
+      this.fp = flatpickr(this.$refs.datePicker, {
+        dateFormat: "Y-m-d",
+        minDate: this.minDate,
+        maxDate: this.maxDate,
+        disable: this.disabledDates,
+        inline: true,
+        locale: "{{ request.locale.iso_code }}",
+        onChange: (selectedDates, dateStr) => {
+          this.selectedDate = dateStr;
+          Alpine.store('deliveryInfo').selectedDate = dateStr;
+
+          updateBuyButtonStatus();
+        }
+      });
+    },
+
+    // Actualiza las fechas para el país seleccionado (Marruecos por defecto)
+    async updateCountry() {
+      let country = await fetchCountryDates(this.selectedCountry);
+
+      // Configura las fechas mínimas, máximas y deshabilitadas
+      this.minDate = country.minDate || '';
+      this.maxDate = country.maxDate || '';
+      this.disabledDates = (country.disabledDates || []).map(date => new Date(date));
+
+      // Actualiza el estado del store con el país seleccionado
+      Alpine.store('deliveryInfo').selectedCountry = this.selectedCountry;
+
+      // Si Flatpickr ya está inicializado, actualiza las fechas
+      if (this.fp) {
+        this.fp.set('minDate', this.minDate);
+        this.fp.set('maxDate', this.maxDate);
+        this.fp.set('disable', this.disabledDates);
+        this.fp.clear();
+      }
+
+      this.selectedDate = '';
+      updateBuyButtonStatus();
+    }
+  };
+}
+
+function updateBuyButtonStatus() {
+  const isValid = !!Alpine.store('deliveryInfo').selectedDate;
+  const buyButton = document.querySelector('#buyButton');
+  if (buyButton) {
+    buyButton.disabled = !isValid;
+  }
+}
+</script>
+
+<style>
+.deliverydate {
+    border: 1px solid hsl(0, 0%, 87%);
+    padding: 15px;
+    border-radius: 5px;
+}
+.deliverydate label {
+    padding: 0 15px 15px;
+    border-bottom: 1px solid hsl(0, 0%, 87%);
+    margin: 0 -15px 15px;
+}
+
+select, input[type="text"] {
+  padding: 10px;
+  font-size: 16px;
+  width: 100%;
+  margin-bottom: 10px;
+}
+
+.warning-label {
+  color: red;
+  font-size: 14px;
+  margin-top: 5px;
+}
+.flatpickr-input {
+  display: none;
+  visibility: hidden;
+}
+.flatpickr-calendar {
+  margin: 0 auto;
+  background: transparent;
+  box-shadow: unset;
+}
+.flatpickr-day.disabled {
+  background-color: #ffdddd;
+  color: #ff0000;
+  cursor: not-allowed;
+}
+.flatpickr-day.selected, .flatpickr-day.startRange, .flatpickr-day.endRange, .flatpickr-day.selected.inRange, .flatpickr-day.startRange.inRange, .flatpickr-day.endRange.inRange, .flatpickr-day.selected:focus, .flatpickr-day.startRange:focus, .flatpickr-day.endRange:focus, .flatpickr-day.selected:hover, .flatpickr-day.startRange:hover, .flatpickr-day.endRange:hover, .flatpickr-day.selected.prevMonthDay, .flatpickr-day.startRange.prevMonthDay, .flatpickr-day.endRange.prevMonthDay, .flatpickr-day.selected.nextMonthDay, .flatpickr-day.startRange.nextMonthDay, .flatpickr-day.endRange.nextMonthDay {
+  background: #fa3c7a;
+  border-color: #fa3c7a;
+}
+</style>

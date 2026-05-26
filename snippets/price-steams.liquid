@@ -1,0 +1,96 @@
+<script src="{{ 'price-steams.js' | asset_url }}" defer="defer"></script>
+
+{%- liquid
+  if use_variant
+    assign target = product.selected_or_first_available_variant
+  else
+    assign target = product
+  endif
+
+  assign compare_at_price = target.compare_at_price
+  assign price = target.price | default: 1999
+
+-%}
+
+<style>
+  .quantity-wrapper {
+    display: flex;
+    align-items: center; /* Centra verticalmente los elementos */
+    justify-content: center; /* Centra horizontalmente los elementos */
+    margin: 20px 0; /* Espacio vertical alrededor del contenedor */
+  }
+  
+  .quantity-label {
+    margin-right: 10px; /* Espacio entre el label y el contenedor de cantidad */
+  }
+  
+  .quantity-container {
+    display: flex;
+    align-items: center; /* Centra verticalmente los elementos */
+    justify-content: space-between; /* Distribuye el espacio uniformemente entre los elementos */
+    width: 142px; /* Ancho total del contenedor */
+    border: 1px solid #ccc; /* Borde del contenedor */
+    box-sizing: border-box; /* Asegura que el padding y el borde estén incluidos en el ancho total */
+    padding: 5px; /* Espacio interno del contenedor */
+    border-radius: 4px; /* Bordes redondeados */
+  }
+  
+  .quantity__button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 30px; /* Ajusta el ancho del botón */
+    height: 30px; /* Ajusta la altura del botón */
+    background-color: #f8f8f8; /* Color de fondo del botón */
+    border: 1px solid #ccc; /* Borde del botón */
+    border-radius: 50%; /* Bordes redondeados para botones */
+    cursor: pointer; /* Cursor de puntero para botones */
+  }
+  
+  .quantity__input {
+    width: 60px; /* Ancho del input */
+    text-align: center; /* Centra el texto dentro del input */
+    margin: 0 10px; /* Márgenes izquierdo y derecho para separación */
+    border: 1px solid #ccc; /* Borde del input */
+    height: 30px; /* Ajusta la altura del input */
+    border-radius: 4px; /* Bordes redondeados del input */
+    box-sizing: border-box; /* Asegura que el padding y el borde estén incluidos en el ancho total */
+  }
+  
+  .price-container {
+    text-align: center; /* Centra el texto horizontalmente */
+    margin-top: 20px; /* Espacio superior alrededor del precio */
+  }
+  
+</style>
+
+<script>
+  // Pass the Liquid variable to JavaScript
+  var productPrice = {{ product.price | money_without_currency | remove: ',' }} / 100;
+  var currentProductId = {{ product.id }} ;
+</script>
+
+<div class="quantity-wrapper">
+  <div class="quantity-label">Number of Stems</div>
+  <div class="quantity-container">
+    <button class="quantity__button no-js-hidden" name="minussteam" type="button" onclick="steamLess();">
+      {% render 'icon-minus' %}
+    </button>
+    
+    <input
+      class="quantity__input steams"
+      type="number"
+      name="quantity"
+      id="Quantity-steams"
+      min="3"
+      max="999"
+      step="1"
+      value="4"
+      form="{{ product_form_id }}"
+    />
+    
+    <button class="quantity__button no-js-hidden" name="maxteam" type="button" onclick="steamAdd();">
+      {% render 'icon-plus' %}
+    </button>
+  </div>
+</div>

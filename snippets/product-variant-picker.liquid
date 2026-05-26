@@ -1,0 +1,202 @@
+{% comment %}
+  Renders product variant-picker
+
+  Accepts:
+  - product: {Object} product object.
+  - block: {Object} passing the block information.
+  - product_form_id: {String} Id of the product form to which the variant picker is associated.
+  - update_url: {Boolean} whether or not to update url when changing variants. If false, the url isn't updated. Default: true (optional).
+  Usage:
+  {% render 'product-variant-picker', product: product, block: block, product_form_id: product_form_id %}
+{% endcomment %}
+{%- unless product.has_only_default_variant -%}
+  <variant-selects
+    id="variant-selects-{{ section.id }}"
+    class="no-js-hidden"
+    data-section="{{ section.id }}"
+    data-url="{{ product.url }}"
+    {% if update_url == false %}
+      data-update-url="false"
+    {% endif %}
+    {{ block.shopify_attributes }}
+  >
+   
+    {%- for option in product.options_with_values -%}
+      {%- liquid
+        assign swatch_count = option.values | map: 'swatch' | compact | size
+        assign picker_type = block.settings.picker_type
+        assign option_name_downcase = option.name | downcase
+        if swatch_count > 0 and block.settings.swatch_shape != 'none'
+          if block.settings.picker_type == 'dropdown'
+            assign picker_type = 'swatch_dropdown'
+          else
+            assign picker_type = 'swatch'
+          endif
+        endif
+      -%}
+      
+      {%- if picker_type == 'swatch' -%}
+        <fieldset class="variant-selector js product-form__input product-form__input--swatch">
+          {% unless option_name_downcase == 'size' %}
+            <legend class="form__label">
+              {{ option.name }}:
+              <span data-selected-swatch-value="{{ option.name }}">
+                {{- option.selected_value -}}
+              </span>
+            </legend>
+          {% endunless %}
+          {% render 'product-variant-options',
+            product: product,
+            option: option,
+            block: block,
+            picker_type: picker_type
+          %}
+        </fieldset>
+      {%- elsif picker_type == 'button' -%}
+      
+        <fieldset class="js product-form__input product-form__input--pill">
+          {% unless option_name_downcase == 'size' %}
+            <legend class="form__label">{{ option.name }}</legend>
+          {% endunless %}
+          {% render 'product-variant-options',
+            product: product,
+            option: option,
+            block: block,
+            picker_type: picker_type
+          %}
+          
+        </fieldset>
+      {%- else -%}
+        <div class="product-form__input product-form__input--dropdown">
+          {% unless option_name_downcase == 'size' %}
+            <label class="form__label" for="Option-{{ section.id }}-{{ forloop.index0 }}">
+              {{ option.name }}
+            </label>
+          {% endunless %}
+          <div class="select">
+            {%- if picker_type == 'swatch_dropdown' -%}
+              <span
+                data-selected-dropdown-swatch="options[{{ option.name | escape }}]"
+                class="dropdown-swatch"
+              >
+                {% render 'swatch', swatch: option.selected_value.swatch, shape: block.settings.swatch_shape %}
+              </span>
+            {%- endif -%}
+            <select
+              id="Option-{{ section.id }}-{{ forloop.index0 }}"
+              class="select__select"
+              name="options[{{ option.name | escape }}]"
+              form="{{ product_form_id }}"
+            >
+              {% render 'product-variant-options',
+                product: product,
+                option: option,
+                block: block,
+                picker_type: picker_type
+              %}
+            </select>
+            {% render 'icon-caret' %}
+          </div>
+        </div>
+      {%- endif -%}
+    {%- endfor -%}
+    <script type="application/json">
+      {{ product.variants | json }}
+    </script>
+  </variant-selects>
+{%- endunless -%}
+
+{% assign current_variant = product.selected_or_first_available_variant %}
+{% assign size_description = current_variant.metafields.custom.size_description.value | strip %}
+{% if size_description == blank %}
+  {% assign current_variant_name = current_variant.option1 | default: current_variant.title | downcase %}
+  {% if current_variant_name contains 'standard' %}
+    {% assign size_description = 'El ramo Standard contiene 6 unidades' %}
+  {% elsif current_variant_name contains 'deluxe' %}
+    {% assign size_description = 'El ramo Deluxe contiene 12 unidades' %}
+  {% elsif current_variant_name contains 'premium' %}
+    {% assign size_description = 'El ramo Premium contiene 30 unidades' %}
+  {% else %}
+    {% assign size_description = 'NOT_CONFIGURED' %}
+  {% endif %}
+{% endif %}
+<div
+  id="VariantSizeDescription-{{ section.id }}"
+  class="product-form__input{% if size_description == blank %} hidden{% endif %}"
+>
+  {{ size_description | escape | newline_to_br }}
+</div>
+
+<script type="application/json" id="VariantSizeDescriptionData-{{ section.id }}">
+  {
+    {%- for variant in product.variants -%}
+      {%- assign variant_size_description = variant.metafields.custom.size_description.value | strip -%}
+      {%- if variant_size_description == blank -%}
+        {%- assign variant_name = variant.option1 | default: variant.title | downcase -%}
+        {%- if variant_name contains 'standard' -%}
+          {%- assign variant_size_description = 'El ramo Standard contiene 6 unidades' -%}
+        {%- elsif variant_name contains 'deluxe' -%}
+          {%- assign variant_size_description = 'El ramo Deluxe contiene 12 unidades' -%}
+        {%- elsif variant_name contains 'premium' -%}
+          {%- assign variant_size_description = 'El ramo Premium contiene 30 unidades' -%}
+        {%- else -%}
+          {%- assign variant_size_description = 'NOT_CONFIGURED' -%}
+        {%- endif -%}
+      {%- endif -%}
+      "{{ variant.id }}": {{ variant_size_description | default: '' | escape | newline_to_br | json }}{% unless forloop.last %},{% endunless %}
+    {%- endfor -%}
+  }
+</script>
+
+<noscript class="product-form__noscript-wrapper-{{ section.id }}">
+  <div class="product-form__input{% if product.has_only_default_variant %} hidden{% endif %}">
+    <label class="form__label" for="Variants-{{ section.id }}">
+      {{- 'products.product.product_variants' | t -}}
+    </label>
+    <div class="select">
+      <select
+        name="id"
+        id="Variants-{{ section.id }}"
+        class="select__select"
+        form="{{ product_form_id }}"
+      >
+        {%- for variant in product.variants -%}
+          <option
+            {% if variant == product.selected_or_first_available_variant %}
+              selected="selected"
+            {% endif %}
+            {% if variant.available == false %}
+              disabled
+            {% endif %}
+            value="{{ variant.id }}"
+          >
+            {%- liquid
+              echo variant.title
+              echo variant.price | money | strip_html | prepend: ' - '
+              if variant.available == false
+                echo 'products.product.sold_out' | t | prepend: ' - '
+              endif
+              if variant.quantity_rule.increment > 1
+                echo 'products.product.quantity.multiples_of' | t: quantity: variant.quantity_rule.increment | prepend: ' - '
+              endif
+              if variant.quantity_rule.min > 1
+                echo 'products.product.quantity.minimum_of' | t: quantity: variant.quantity_rule.min | prepend: ' - '
+              endif
+              if variant.quantity_rule.max != null
+                echo 'products.product.quantity.maximum_of' | t: quantity: variant.quantity_rule.max | prepend: ' - '
+              endif
+              # TODO: enable theme-check once `item_count_for_variant` is accepted as valid filter
+              # theme-check-disable
+              assign cart_quantity = cart | item_count_for_variant: variant.id
+              # theme-check-enable
+              if cart_quantity > 0
+                echo 'products.product.quantity.in_cart_html' | t: quantity: cart_quantity | prepend: ' - '
+              endif
+            -%}
+          </option>
+        {%- endfor -%}
+      </select>
+      {% render 'icon-caret' %}
+    </div>
+  </div>
+</noscript>

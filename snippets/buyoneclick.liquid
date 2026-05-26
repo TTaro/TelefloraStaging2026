@@ -1,0 +1,274 @@
+
+{% assign main_variant = product.variants.first %}
+{% if main_variant %}
+  <script>
+    var mainVariantId = {{ main_variant.id }};
+    var currentInitPrice = {{ product.price }};
+    console.log("ID de la variante principal:", mainVariantId);
+  </script>
+{% else %}
+  <script>
+    console.log("No hay variantes disponibles para este producto.");
+  </script>
+{% endif %}
+
+
+<script>
+const requestQueue = [];
+let isProcessing = false;
+
+function getUrlParameter(name) {
+  name = name.replace(/[\[]/, '\\[').replace(/[\]]/, '\\]');
+  var regex = new RegExp('[\\?&]' + name + '=([^&#]*)');
+  var results = regex.exec(location.search);
+  return results === null ? '' : decodeURIComponent(results[1].replace(/\+/g, ' '));
+}
+
+function addToCartWrapper(variantId, quantity) {
+  return new Promise((resolve, reject) => {
+    addToCart(variantId, quantity);
+    setTimeout(() => {
+
+      resolve();
+    }, 1000); // Ajusta el tiempo de espera según sea necesario
+  });
+}
+
+function addToCart(variantId, quantity) {
+  // Agregar la solicitud a la cola
+  requestQueue.push({ variantId, quantity });
+
+  // Iniciar el procesamiento de la cola si no está en curso
+  if (!isProcessing) {
+    processQueue();
+  }
+}
+
+function processQueue() {
+
+  if (requestQueue.length === 0) {
+    isProcessing = false;
+    return;
+  }
+
+  isProcessing = true;
+
+  const { variantId, quantity } = requestQueue.shift();
+
+  const deliveryInfo = Alpine.store('deliveryInfo').getDeliveryDateInfo();
+
+  
+
+  fetch('/cart/add.js', {
+      method: 'POST',
+      headers: {
+          'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+          id: variantId,
+          quantity: quantity,
+          attributes: {
+            "Selected Country": deliveryInfo.selectedCountry,
+            "Delivery Date": deliveryInfo.selectedDate,
+            "Customer Name":Alpine.store('customerInfo').name, 
+            "Customer Phone":Alpine.store('customerInfo').phone, 
+            "Customer Message":Alpine.store('customerInfo').message          
+        }
+      })
+  })
+  .then(response => {
+
+      if (!response.ok) {
+          throw new Error('Network response was not ok');
+      }
+      return response.json();
+  })
+  .then(item => {
+      console.log('Item added to cart:', item);
+      // Procesar la siguiente solicitud en la cola
+      processQueue();
+  })
+  .catch(error => {
+      console.error('Error adding item to cart:', error);
+      alert('Error adding to cart. Please try again.');
+      // Procesar la siguiente solicitud en la cola
+      processQueue();
+  });
+}
+
+var totalPrice = 0;
+
+
+async function AddToCartFromProductPage (){
+  try {
+  
+    // Intentar obtener el valor de localStorage
+    const savedSelectionsJson = localStorage.getItem('relatedProductsSelection');
+    // Verificar si el valor obtenido es null o no
+    const savedSelections = savedSelectionsJson ?  savedSelectionsJson : "";
+
+    const promises = [];
+
+    if(savedSelections != "" && savedSelections !="none"){
+      promises.push(addToCartWrapper(parseInt(savedSelections), 1));
+    }
+  
+    const quantityInput = document.getElementById('Quantity-steams');
+
+    if (quantityInput) {
+      let quantitySteams = parseInt(quantityInput.value, 10);
+      let currentValue = parseInt(quantityInput.value, 10);
+      totalPrice = productPrice * currentValue;
+    
+      const result = await api.AddToCartSteam({
+        product: currentProductId.toString(),
+        steams: quantitySteams,
+        newPrice: totalPrice
+      });
+    
+      console.log("Variant for Steams: " + result);
+    
+      const idFull = result;
+      const idNumber = idFull.match(/(\d+)$/)[0];
+      console.log(idNumber);
+      promises.push(addToCartWrapper(idNumber, 1));
+
+    } else {
+      // Always 1
+      //var quantityElement = document.querySelector('.quantity__input');
+      //var quantityValue = quantityElement.value;
+      var quantity = 1;
+
+      var variantFromUrl = getUrlParameter('variant');
+      var selectedVariantId = variantFromUrl ? parseInt(variantFromUrl, 10) : mainVariantId;
+
+      promises.push(addToCartWrapper(selectedVariantId, quantity));
+    }
+    
+    try {
+      await Promise.all(promises);
+      console.log('All items added to cart successfully.');
+      window.location.href = '/checkout';
+    } catch (error) {
+      console.error('One or more items failed to add to cart:', error);
+    }
+
+    
+  } catch (error) {
+    console.error('Error adding to cart:', error);
+  }
+};
+
+document.addEventListener("DOMContentLoaded", function() {
+  // Make the event listener function async to use await inside it
+  document.getElementById('ProductSubmitButton-oneclick-desktop').addEventListener('click', async function(event) {
+    event.preventDefault(); // Prevenir el comportamiento por defecto del botón
+
+    // VALIDATIONS AND EXTRA INFO
+    let validData = false;
+
+    // Obtiene la información de entrega
+    const deliveryInfo = Alpine.store('deliveryInfo').getDeliveryDateInfo();
+
+    // Aquí puedes agregar tus validaciones según la información recuperada
+    if (deliveryInfo.selectedCountry && deliveryInfo.selectedDate) {
+      validData = true; // Suponiendo que la validación se cumple si se seleccionaron país y fecha
+    }
+
+    if (!validData) {
+      console.log("Datos no válidos:", deliveryInfo);
+      // Aquí puedes manejar el error (mostrar un mensaje, etc.)
+    } else {
+      console.log("Datos válidos. Información de entrega:", deliveryInfo);
+      await AddToCartFromProductPage();
+    }
+  });
+});
+
+
+</script>
+<script>
+
+  document.addEventListener('alpine:init', () => {
+    Alpine.data('responsiveLayout', () => ({
+      isMobile: window.innerWidth <= 768,
+
+      init() {
+        window.addEventListener('resize', () => {
+          this.isMobile = window.innerWidth <= 768;
+        });
+      }
+    }));
+
+    Alpine.store('global', {
+      CurrentSelectionPrice: currentInitPrice,
+      CurrentQuantity: 1,
+      CurrentSteams: 1,
+      VaseSelectedPrice: 0
+    });
+  });
+
+  function priceCalculator() {
+    return {
+      get calculatedPrice() {
+        // Accede a las variables globales almacenadas en Alpine.store
+        const globalData = Alpine.store('global');
+
+
+        let totalCents = (
+          globalData.CurrentSelectionPrice *
+          globalData.CurrentQuantity *
+          globalData.CurrentSteams +
+          globalData.VaseSelectedPrice
+        );
+
+        // Divide por 100 para convertir a euros y formatea a dos decimales
+        let totalPrice = (totalCents / 100).toFixed(2);
+
+        // Retorna el precio formateado
+        return totalPrice;
+      },
+
+      init() {
+        // No es necesario configurar watchers si solo se accede a las variables globales
+      }
+    };
+  }
+
+  /**
+   *  Validate if all values needed are there  
+   */
+   function updateBuyButtonStatus() {
+    Alpine.store('global').isButtonDisabled = !(
+      Alpine.store('deliveryInfo').getDeliveryDateInfo().selectedCountry &&
+      Alpine.store('deliveryInfo').getDeliveryDateInfo().selectedDate &&
+      Alpine.store('customerInfo').name &&
+      Alpine.store('customerInfo').phone
+    );
+  }
+
+</script>
+
+<div x-data="responsiveLayout()">
+  <!-- Contenido para dispositivos móviles -->
+
+  <!-- Contenido para pantallas grandes (escritorio) -->
+  <div x-show="!isMobile">
+    <!-- Aquí el contenido de escritorio -->
+    <div class="product-form__content">
+      <div class="price-container">
+        <span x-data="priceCalculator()" x-text="calculatedPrice"></span> €
+      </div>
+
+      <button 
+        id="ProductSubmitButton-oneclick-desktop"
+        type="submit"
+        name="add"
+        class="product-form__submit button button--full-width button--primary"
+        :disabled="Alpine.store('global').isButtonDisabled"
+      >
+        <span>{{ 'products.product.add_to_cart' | t }}</span>
+      </button>
+    </div>
+  </div>
+</div>

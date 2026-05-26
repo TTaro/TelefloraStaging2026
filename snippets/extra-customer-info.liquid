@@ -1,0 +1,96 @@
+<!-- Campos de texto para información adicional del cliente -->
+<div x-data class="customer-extra-data">
+    <p class="extra-data-title"> {{ 'products.product.who_is_product' | t }}</p>
+    <label for="customer-name-unique-id"> {{ 'products.product.name_surname' | t }} (*)</label>
+    <input 
+        type="text" 
+        id="customer-name-unique-id" 
+        name="customer-name" 
+        placeholder=" {{ 'products.product.enter_name_surname' | t }}" 
+        class="input-field"
+        x-model="$store.customerInfo.name"
+        @input="updateBuyButtonStatus()"
+    >
+
+    <label for="customer-phone-unique-id"> {{ 'products.product.phone_number' | t }} (*)</label>
+    <input 
+        type="text" 
+        id="customer-phone-unique-id" 
+        name="customer-phone" 
+        placeholder="{{ 'products.product.enter_phone_number' | t }}" 
+        class="input-field"
+        x-model="$store.customerInfo.phone"
+        @input="updateBuyButtonStatus()"
+    >
+
+    <label for="customer-message-unique-id"> {{ 'products.product.delivery_message' | t }}</label>
+    <textarea 
+        id="customer-message-unique-id" 
+        name="customer-message" 
+        placeholder="{{ 'products.product.enter_delivery_message' | t }}" 
+        class="input-field"
+        x-model="$store.customerInfo.message"
+        @input="updateBuyButtonStatus()"
+    ></textarea>
+</div>
+
+<script>
+document.addEventListener('alpine:init', () => {
+  Alpine.store('customerInfo', {
+    name: '',
+    phone: '',
+    message: ''
+  });
+});
+
+function updateBuyButtonStatus() {
+  Alpine.store('global').isButtonDisabled = !(
+    Alpine.store('deliveryInfo').getDeliveryDateInfo().selectedCountry &&
+    Alpine.store('deliveryInfo').getDeliveryDateInfo().selectedDate &&
+    Alpine.store('customerInfo').name &&
+    Alpine.store('customerInfo').phone
+  );
+}
+</script>
+
+<style>
+.input-field {
+    width: 100%;
+    padding: 12px;
+    margin-top: 4px;
+    margin-bottom: 16px;
+    font-size: 16px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+label {
+    font-weight: bold;
+    color: #333;
+    font-size: 16px;
+    margin-bottom: 4px;
+    display: block;
+}
+
+textarea.input-field {
+    resize: vertical; /* Permite cambiar el tamaño vertical del textarea */
+    min-height: 100px;
+}
+
+div[x-data] {
+    max-width: 500px; /* Ajusta este valor según el ancho deseado */
+    margin: 0 auto; /* Centra el contenedor */
+}
+.customer-extra-data {
+    border: 1px solid hsl(0, 0%, 87%);
+    border-radius: 5px;
+    padding: 15px;
+}
+.extra-data-title {
+    border-bottom: 1px solid hsl(0, 0%, 87%);
+    margin: 0 -15px 15px;
+    padding: 0 15px 15px;
+    font-weight: bold;
+    color: #3b3b3b !important;
+}
+</style>

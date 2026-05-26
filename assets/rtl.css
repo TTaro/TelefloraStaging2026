@@ -1,0 +1,103 @@
+/* =============================
+   CONFIGURACIÓN RTL PARA DAWN
+   ============================= */
+
+/* Dirección y alineación base */
+body {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Encabezado */
+.header__inline-menu,
+.header__menu-item,
+.header__submenu {
+  float: right;
+}
+
+.header__icon {
+  margin-left: 0.5rem;
+  margin-right: 0;
+}
+
+/* Navegación principal */
+nav ul {
+  padding-right: 0;
+  margin-right: 0;
+}
+
+/* Búsqueda y carrito */
+.header__search,
+.header__icon--cart {
+  float: left;
+}
+
+/* Botones */
+.button,
+.shopify-payment-button__button {
+  direction: rtl;
+  text-align: center;
+}
+
+/* Productos */
+.product__info-wrapper,
+.product__title,
+.price {
+  text-align: right;
+}
+
+/* Etiquetas de variantes */
+.product-form__input,
+.product-form__input label {
+  text-align: right;
+  justify-content: flex-end;
+}
+
+/* Colecciones y grids */
+.card__content,
+.collection__title,
+.collection__description {
+  text-align: right;
+}
+
+.grid {
+  direction: rtl;
+}
+
+/* Footer */
+.footer-block__details-content,
+.footer-block__heading {
+  text-align: right;
+}
+
+/* Sliders y flechas */
+.slider-button--next {
+  transform: rotate(180deg);
+  right: auto;
+  left: 0.5rem;
+}
+
+.slider-button--prev {
+  transform: rotate(180deg);
+  left: auto;
+  right: 0.5rem;
+}
+
+/* Formularios */
+input,
+textarea,
+select {
+  direction: rtl;
+  text-align: right;
+}
+
+/* Breadcrumbs */
+.breadcrumb {
+  flex-direction: row-reverse;
+}
+
+/* Ajuste para íconos con texto */
+.icon-and-text {
+  flex-direction: row-reverse;
+  gap: 0.25rem;
+}
