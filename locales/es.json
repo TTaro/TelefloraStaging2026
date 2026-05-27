@@ -129,6 +129,12 @@
       },
       "share": "Compartir este producto",
       "sold_out": "Agotado",
+      "size_description": {
+        "standard": "El ramo Standard contiene 6 unidades",
+        "deluxe": "El ramo Deluxe contiene 12 unidades",
+        "premium": "El ramo Premium contiene 30 unidades",
+        "not_configured": "Descripcion de tamano no configurada"
+      },
       "unavailable": "No disponible",
       "vendor": "Proveedor",
       "video_exit_message": "{{ title }} abre el video en pantalla completa en la misma ventana.",

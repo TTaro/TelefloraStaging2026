@@ -178,6 +178,12 @@
       },
       "share": "Share this product",
       "sold_out": "Sold out",
+      "size_description": {
+        "standard": "The Standard bouquet contains 6 stems",
+        "deluxe": "The Deluxe bouquet contains 12 stems",
+        "premium": "The Premium bouquet contains 30 stems",
+        "not_configured": "Size description not configured"
+      },
       "unavailable": "Unavailable",
       "vendor": "Vendor",
       "value_unavailable": "{{ option_value }} - Unavailable",

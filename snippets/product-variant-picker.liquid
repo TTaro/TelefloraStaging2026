@@ -111,13 +111,13 @@
 {% if size_description == blank %}
   {% assign current_variant_name = current_variant.option1 | default: current_variant.title | downcase %}
   {% if current_variant_name contains 'standard' %}
-    {% assign size_description = 'El ramo Standard contiene 6 unidades' %}
+    {% assign size_description = 'products.product.size_description.standard' | t %}
   {% elsif current_variant_name contains 'deluxe' %}
-    {% assign size_description = 'El ramo Deluxe contiene 12 unidades' %}
+    {% assign size_description = 'products.product.size_description.deluxe' | t %}
   {% elsif current_variant_name contains 'premium' %}
-    {% assign size_description = 'El ramo Premium contiene 30 unidades' %}
+    {% assign size_description = 'products.product.size_description.premium' | t %}
   {% else %}
-    {% assign size_description = 'NOT_CONFIGURED' %}
+    {% assign size_description = 'products.product.size_description.not_configured' | t %}
   {% endif %}
 {% endif %}
 <div
@@ -134,13 +134,13 @@
       {%- if variant_size_description == blank -%}
         {%- assign variant_name = variant.option1 | default: variant.title | downcase -%}
         {%- if variant_name contains 'standard' -%}
-          {%- assign variant_size_description = 'El ramo Standard contiene 6 unidades' -%}
+          {%- assign variant_size_description = 'products.product.size_description.standard' | t -%}
         {%- elsif variant_name contains 'deluxe' -%}
-          {%- assign variant_size_description = 'El ramo Deluxe contiene 12 unidades' -%}
+          {%- assign variant_size_description = 'products.product.size_description.deluxe' | t -%}
         {%- elsif variant_name contains 'premium' -%}
-          {%- assign variant_size_description = 'El ramo Premium contiene 30 unidades' -%}
+          {%- assign variant_size_description = 'products.product.size_description.premium' | t -%}
         {%- else -%}
-          {%- assign variant_size_description = 'NOT_CONFIGURED' -%}
+          {%- assign variant_size_description = 'products.product.size_description.not_configured' | t -%}
         {%- endif -%}
       {%- endif -%}
       "{{ variant.id }}": {{ variant_size_description | default: '' | escape | newline_to_br | json }}{% unless forloop.last %},{% endunless %}
